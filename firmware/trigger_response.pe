@@ -1,0 +1,16 @@
+; protoemu Trigger-Response Demo — proves MATCH→SET latency
+; Pattern: input pins 0-7 == 0xAA, mask 0xFF
+; Response: pulse output pin 8 high for 2 clk cycles via GLITCH
+; Worst-case latency (clkdiv=0):
+;   2FF sync: 2 cycles + MATCH detect: 1 cycle + SET exec: 1 cycle = 4 cycles = 67ns
+;   GLITCH fires in parallel: 2 cycles = 33ns pulse width
+; This is the compile-time provable determinism headline.
+    LOAD P, 0xAA    ; 0: pattern register = 0xAA
+    LOAD M, 0xFF    ; 1: mask register = 0xFF (watch all 8 input pins)
+    SET 8, 0        ; 2: response pin low
+wait:
+    MATCH           ; 3: stall until (synced_pins & 0xFF) == 0xAA
+    SET 8, 1        ; 4: fire response (pin 8 high)
+    GLITCH 8, 2     ; 5: 3-cycle glitch pulse on pin 8 (field+1 = 3)
+    SET 8, 0        ; 6: pin 8 back low
+    JMP wait        ; 7: wait for next trigger

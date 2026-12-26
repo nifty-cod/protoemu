@@ -1,0 +1,15 @@
+; protoemu UART TX 115200 baud
+    SET 8, 1
+loop:
+    PULL
+    LDX 8
+start:
+    SET 8, 0
+    DLY 520
+bit:
+    OUTD 8
+    DLY 519
+    DJNZ bit
+    SET 8, 1
+    DLY 520
+    JMP loop

@@ -1,0 +1,87 @@
+# ProtoEmu - Cycle-Deterministic Protocol Emulator
+
+A single-engine, cycle-deterministic protocol emulator ASIC designed for the Jane Street Tiny Tapeout competition.
+
+## Overview
+
+ProtoEmu is a compact RISC processor designed specifically for bit-banging serial protocols with cycle-exact timing. Unlike general-purpose microcontrollers, ProtoEmu guarantees deterministic execution - every instruction takes exactly the number of cycles specified in the ISA, making it ideal for implementing UART, SPI, I2C, and custom protocols without timing jitter.
+
+## Architecture
+
+### Core Features
+- **16-bit RISC ISA** with 16 opcodes optimized for protocol emulation
+- **64-word instruction memory** loaded via host SPI interface
+- **Hardware CRC-16/CCITT** unit for protocol checksums
+- **Input synchronizers** with configurable edge detection (rise/fall/low/high)
+- **Cycle-exact execution** - no hidden stalls, no interrupts, no surprises
+
+### Registers
+- `X`, `Y`: 8-bit general purpose
+- `P`, `M`: 8-bit memory pointers
+- `PC`: 6-bit program counter (0-63)
+- `preg`: 12-bit output register (pins 8-19)
+
+### Instruction Set
+
+| Opcode | Mnemonic | Description | Cycles |
+|--------|----------|-------------|--------|
+| 0x0 | SET p, v | Set pin p to value v | 1 |
+| 0x1 | OUTD p | Output X[0] to pin p, shift X right | 1 |
+| 0x2 | IND p | Shift pin p into X[0], shift X right | 1 |
+| 0x3 | WAIT p, m | Wait for pin p condition m (0=low, 1=high, 2=fall, 3=rise) | 2+ |
+| 0x4 | DLY n | Delay n cycles | n+1 |
+| 0x5 | JMP a | Jump to address a | 1 |
+| 0x6 | DJNZ a | Decrement X, jump if not zero to address a | 1 |
+| 0x7 | JP p, v, a | Jump to address a if pin p equals value v | 1 |
+| 0x8 | LDX #n | Load immediate value n into X | 1 |
+| 0x9 | LOAD P/M, #n | Load immediate into P or M register | 1 |
+| 0xA | PULL | Pop from stack to X (reserved) | 1 |
+| 0xB | PUSH | Push X to stack (reserved) | 1 |
+| 0xC | MATCH | Pattern matching (reserved) | 1 |
+| 0xD | GLITCH/CRC | CRC operations (INIT/UPDATE/GET) | 1 |
+| 0xE | HALT | Halt execution | ∞ |
+| 0xF | NOP | No operation | 1 |
+
+### Hardware CRC Unit
+Integrated CRC-16/CCITT calculator (polynomial 0x1021) with:
+- `CRC_INIT`: Initialize to 0xFFFF
+- `CRC_UPDATE`: Process byte from X register
+- `CRC_GET`: Read result to Y register
+
+## Protocol Support
+
+### UART TX
+- Configurable baud rate via DLY instructions
+- 8N1 format (8 data bits, no parity, 1 stop bit)
+- Example: 9600 baud = 1042 cycles per bit @ 10 MHz
+
+### SPI Master
+- Mode 0 (CPOL=0, CPHA=0) and Mode 3 (CPOL=1, CPHA=1)
+- MSB-first bit order
+- Configurable clock divider
+
+### I2C Master
+- Standard mode (100 kHz) and Fast mode (400 kHz)
+- 7-bit addressing
+- ACK/NACK handling
+- Clock stretching support
+
+### Trigger/Glitch Detection
+- Edge detection on any input pin
+- Configurable sensitivity
+- Useful for protocol analysis and fault injection
+
+## Verification
+
+### Golden Model
+C++ cycle-accurate model (`model/pe_model.cpp`) mirrors the Verilog RTL exactly:
+- Same ISA decoding
+- Same register behavior
+- Same timing (cycle-for-cycle)
+
+### Lockstep Testing
+Automated verification harness (`test/lockstep.cpp`) runs both models in parallel:
+```bash
+make firmware_bins  # Assemble .pe files to .bin
+make                # Build RTL and model
+./obj_dir/lockstep  # Run verification suite

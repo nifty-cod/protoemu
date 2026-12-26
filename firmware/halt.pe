@@ -1,0 +1,3 @@
+; firmware/halt.pe
+    LDX 42
+    HALT

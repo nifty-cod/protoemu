@@ -1,0 +1,46 @@
+; protoemu I2C Master — with clock stretching support
+; SCL = pin 16 (uio[4], bidir), SDA = pin 17 (uio[5], bidir)
+; REQUIRES: W_CSR(1, 0x03) before run — sets OD mask for pins 16,17
+;   OD semantics: SET p,1 → release line (oe=0, pulled high externally)
+;                 SET p,0 → drive low (oe=1)
+; WAIT SCL,high after releasing SCL handles clock stretching:
+;   if slave holds SCL low, WAIT stalls until slave releases.
+; At clkdiv=0 with DLY 10: quarter-period ~10 ticks = 167ns → ~100 kHz I2C
+; For 400 kHz: reduce DLY to 2 (quarter-period ~4 ticks = 67ns)
+idle:
+    SET 16, 1       ; 0: SCL released (high)
+    SET 17, 1       ; 1: SDA released (high)
+    PULL            ; 2: get byte from host (address+R/W or data)
+start:
+    SET 17, 0       ; 3: SDA low while SCL high = START condition
+    DLY 10          ; 4: hold time
+    SET 16, 0       ; 5: SCL low
+    DLY 10          ; 6: setup time
+    LDX 8           ; 7: 8 data bits
+abit:
+    OUTD 17         ; 8: shift out bit to SDA (LSB first)
+    DLY 5           ; 9: data setup
+    SET 16, 1       ; 10: SCL high (slave samples)
+    DLY 10          ; 11: high time
+    WAIT 16, 1      ; 12: clock stretching — wait for slave to release SCL
+    SET 16, 0       ; 13: SCL low
+    DLY 10          ; 14: low time
+    DJNZ abit       ; 15: loop 8 times
+ack:
+    SET 17, 1       ; 16: release SDA for ACK bit
+    DLY 5           ; 17: setup
+    SET 16, 1       ; 18: SCL high
+    DLY 10          ; 19: high time
+    WAIT 16, 1      ; 20: clock stretching
+    IND 17          ; 21: read ACK/NACK from slave
+    SET 16, 0       ; 22: SCL low
+    DLY 10          ; 23: low time
+stop:
+    SET 17, 0       ; 24: SDA low
+    DLY 10          ; 25: hold
+    SET 16, 1       ; 26: SCL high
+    DLY 10          ; 27: setup
+    SET 17, 1       ; 28: SDA high while SCL high = STOP condition
+    DLY 10          ; 29: bus free time
+    PUSH            ; 30: send ACK bit to host
+    JMP idle        ; 31: next transaction

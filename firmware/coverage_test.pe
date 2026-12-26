@@ -1,0 +1,12 @@
+    LOAD X, 0x55
+    LOAD Y, 0xAA
+    MOV X, Y          ; X becomes 0xAA
+    NOP
+    NOP
+    SET 8, 1
+    DLY 10
+    CRC_INIT
+    CRC_UPDATE
+    SYS 0x01
+    OUTD 8
+    HALT

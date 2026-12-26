@@ -1,0 +1,7 @@
+obj_dir/
+pe_demo
+tb_engine
+*.vcd
+__pycache__/
+*.pyc
+*.bin

@@ -1,0 +1,11 @@
+{
+  "DESIGN_NAME": "tt_um_protoemu",
+  "VERILOG_FILES": [
+    "dir::src/tt_um_protoemu.v",
+    "dir::src/engine.v",
+    "dir::src/host.v"
+  ],
+  "CLOCK_PERIOD": 16.667,
+  "CLOCK_PORT": "clk",
+  "FP_PDN_MULTILAYER": true
+}

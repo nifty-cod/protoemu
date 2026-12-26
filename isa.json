@@ -1,0 +1,30 @@
+{
+  "name": "protoemu-solo",
+  "version": "0.1.0",
+  "word_bits": 16,
+  "imem_depth": 64,
+  "typ_clock_mhz": 60,
+  "tick_model": "1 instruction per tick; tick period = (clkdiv CSR + 1) clks",
+  "opcodes": [
+    {"op": 0,  "mn": "SET",    "fmt": "p,v",      "ticks": 1},
+    {"op": 1,  "mn": "OUTD",   "fmt": "p",        "ticks": 1},
+    {"op": 2,  "mn": "IND",    "fmt": "p",        "ticks": 1},
+    {"op": 3,  "mn": "WAIT",   "fmt": "p,mode",   "ticks": ">=1"},
+    {"op": 4,  "mn": "DLY",    "fmt": "n",        "ticks": "n"},
+    {"op": 5,  "mn": "JMP",    "fmt": "addr",     "ticks": 1},
+    {"op": 6,  "mn": "DJNZ",   "fmt": "addr",     "ticks": 1},
+    {"op": 7,  "mn": "JP",     "fmt": "p,v,addr", "ticks": 1},
+    {"op": 8,  "mn": "LDX",    "fmt": "imm8",     "ticks": 1},
+    {"op": 9,  "mn": "LOAD",   "fmt": "P|M,imm8", "ticks": 1},
+    {"op": 10, "mn": "PULL",   "fmt": "-",        "ticks": ">=1"},
+    {"op": 11, "mn": "PUSH",   "fmt": "-",        "ticks": ">=1"},
+    {"op": 12, "mn": "MATCH",  "fmt": "-",        "ticks": ">=1"},
+    {"op": 13, "mn": "GLITCH", "fmt": "p,n",      "ticks": 1},
+    {"op": 14, "mn": "HALT",   "fmt": "-",        "ticks": 1},
+    {"op": 15, "mn": "NOP",    "fmt": "-",        "ticks": 1}
+  ],
+  "host_port": {
+    "pins": {"sck": "uio[0]", "sdi": "uio[1]", "sdo": "uio[2]", "cs_n": "uio[3]"},
+    "frame_bits": 24
+  }
+}

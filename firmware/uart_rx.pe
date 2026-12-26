@@ -1,0 +1,15 @@
+; protoemu UART RX — 115200 baud, pin 0 (ui_in[0])
+; Wait for start bit (falling edge), sample mid-bit for each data bit.
+; 2FF sync adds ~2 cycle latency — negligible at this baud rate (0.76% of half-bit).
+; Bit period: 521 ticks. Half-bit: 260 ticks.
+idle:
+    WAIT 0, 0       ; 0: wait for start bit (line goes low)
+    DLY 260         ; 1: advance to middle of start bit
+    LDX 8           ; 2: 8 data bits
+rbit:
+    DLY 521         ; 3: advance one full bit period (to middle of next bit)
+    IND 0           ; 4: sample pin into D MSB, shift right
+    DJNZ rbit       ; 5: loop 8 times
+    DLY 260         ; 6: advance to middle of stop bit
+    PUSH            ; 7: send received byte to host
+    JMP idle        ; 8: wait for next byte

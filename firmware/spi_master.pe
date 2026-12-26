@@ -1,0 +1,21 @@
+; protoemu SPI Master — Mode 0 (CPOL=0, CPHA=0)
+; SCK = pin 9 (uo_out[1]), MOSI = pin 10 (uo_out[2]), MISO = pin 0 (ui_in[0])
+; CS  = pin 11 (uo_out[3]) — optional, host can control externally
+; At clkdiv=0: 4 ticks/bit = 66.7ns → 15 MHz SPI
+; For 1 MHz SPI: clkdiv = 14 (period 15 clks, 4×15=60 ticks/bit → 1 MHz)
+    SET 9, 0        ; 0: SCK idle low
+    SET 10, 1       ; 1: MOSI idle high
+    SET 11, 1       ; 2: CS idle high (released)
+loop:
+    PULL            ; 3: get byte from host TX mailbox
+    SET 11, 0       ; 4: CS low (select slave)
+    LDX 8           ; 5: 8 bits
+bit:
+    SET 9, 0        ; 6: SCK low (data setup)
+    OUTD 10         ; 7: shift out LSB to MOSI, D >>= 1
+    SET 9, 1        ; 8: SCK high (slave samples on rising edge)
+    IND 0           ; 9: shift in MISO bit into D MSB
+    DJNZ bit        ; 10: loop 8 times
+    SET 11, 1       ; 11: CS high (deselect)
+    PUSH            ; 12: send received byte to host RX mailbox
+    JMP loop        ; 13: next byte

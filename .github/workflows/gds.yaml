@@ -6,9 +6,14 @@ on:
 
 jobs:
   gds:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout repo
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Build GDS
-        uses: TinyTapeout/tt-gds-action/ttihp27a@latest
+        uses: TinyTapeout/tt-gds-action@ttihp27a
+        with:
+          pdk: ihp-sg13g2
